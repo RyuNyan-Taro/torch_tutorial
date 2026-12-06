@@ -47,6 +47,7 @@ def _():
     import node_fno_demo
 
     return (
+        ConformerClassifier,
         FNO1d,
         NeuralODEBlock,
         ODEFunc,
@@ -109,6 +110,17 @@ def _(audio_dataset, mo, plt):
         plt.tight_layout()
         figs.append(fig)
     mo.vstack(figs)
+
+
+@app.cell
+def _(ConformerClassifier):
+    confromer = ConformerClassifier()
+    return (confromer,)
+
+
+@app.cell
+def _(confromer):
+    print(confromer)
 
 
 @app.cell(hide_code=True)
