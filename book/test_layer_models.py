@@ -15,6 +15,7 @@ def _():
 def _():
     import sys
     from pathlib import Path
+    import matplotlib.pyplot as plt
 
     try:
         project_root = Path(__file__).resolve().parent.parent
@@ -46,11 +47,12 @@ def _():
     import node_fno_demo
 
     return (
-        ConformerClassifier,
         FNO1d,
         NeuralODEBlock,
         ODEFunc,
         PatchTSTForecaster,
+        plt,
+        sequence_models_demo,
         torch,
     )
 
@@ -63,12 +65,50 @@ def _(mo):
 
 
 @app.cell
-def _(ConformerClassifier, torch):
+def _(sequence_models_demo):
     # Conformer (Speech / Audio Classification) の動作確認
-    sample_audio_x = torch.randn(2, 100, 80)
-    conformer_model = ConformerClassifier(in_features=80, d_model=80, num_classes=10)
-    conformer_out = conformer_model(sample_audio_x)
-    print("Conformer output shape:", conformer_out.shape)
+    audio_dataset = sequence_models_demo.SyntheticAudioDataset(
+    )
+    return (audio_dataset,)
+
+
+@app.cell
+def _(audio_dataset):
+    sample_x, sample_y = audio_dataset[0]
+
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    audio dataset is randomized 2d data
+    """)
+
+
+@app.cell
+def _(audio_dataset, mo, plt):
+    figs = []
+    for _i, _samples in enumerate(audio_dataset):
+        if _i > 10:
+            break
+        _sample_x = _samples[0]    
+        mel_np = _sample_x.detach().cpu().numpy()
+        fig, ax = plt.subplots(figsize=(10, 4))
+        img = ax.imshow(
+            mel_np,
+            aspect="auto",
+            origin="lower",
+            cmap="magma", 
+        )
+        ax.set_title("Mel Spectrogram")
+        ax.set_xlabel("Time Frames")
+        ax.set_ylabel("Mel Bins")
+        fig.colorbar(img, ax=ax, format="%+.2f")
+    
+        plt.tight_layout()
+        figs.append(fig)
+    mo.vstack(figs)
 
 
 @app.cell(hide_code=True)
