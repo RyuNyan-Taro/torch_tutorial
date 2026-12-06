@@ -8,6 +8,8 @@ app = marimo.App()
 def _():
     import marimo as mo
 
+    return (mo,)
+
 
 @app.cell
 def _():
@@ -53,6 +55,13 @@ def _():
     )
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # conformer classifier
+    """)
+
+
 @app.cell
 def _(ConformerClassifier, torch):
     # Conformer (Speech / Audio Classification) の動作確認
@@ -60,6 +69,13 @@ def _(ConformerClassifier, torch):
     conformer_model = ConformerClassifier(in_features=80, d_model=80, num_classes=10)
     conformer_out = conformer_model(sample_audio_x)
     print("Conformer output shape:", conformer_out.shape)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # PatchTSTForcaster
+    """)
 
 
 @app.cell
@@ -71,6 +87,13 @@ def _(PatchTSTForecaster, torch):
     print("PatchTST output shape:", patchtst_out.shape)
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # FNO 1D
+    """)
+
+
 @app.cell
 def _(FNO1d, torch):
     # FNO 1D (Fourier Neural Operator) の動作確認
@@ -78,6 +101,13 @@ def _(FNO1d, torch):
     fno = FNO1d(modes=16, width=64)
     fno_out = fno(sample_fno_x)
     print("FNO 1D output shape:", fno_out.shape)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Neural OEBlock
+    """)
 
 
 @app.cell
