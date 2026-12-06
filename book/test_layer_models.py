@@ -17,6 +17,9 @@ def _():
     from pathlib import Path
     import matplotlib.pyplot as plt
 
+    import torch.nn as nn
+    from torch.utils.data import Dataset, DataLoader
+
     try:
         project_root = Path(__file__).resolve().parent.parent
     except NameError:
@@ -48,10 +51,12 @@ def _():
 
     return (
         ConformerClassifier,
+        DataLoader,
         FNO1d,
         NeuralODEBlock,
         ODEFunc,
         PatchTSTForecaster,
+        nn,
         plt,
         sequence_models_demo,
         torch,
@@ -66,11 +71,13 @@ def _(mo):
 
 
 @app.cell
-def _(sequence_models_demo):
+def _(DataLoader, sequence_models_demo, torch):
     # Conformer (Speech / Audio Classification) の動作確認
     audio_dataset = sequence_models_demo.SyntheticAudioDataset(
     )
-    return (audio_dataset,)
+    audio_loader = DataLoader(audio_dataset, batch_size=32, shuffle=True)
+    test_audio_x = torch.randn(4, 100, 80)
+    return audio_dataset, audio_loader, test_audio_x
 
 
 @app.cell
@@ -114,13 +121,20 @@ def _(audio_dataset, mo, plt):
 
 @app.cell
 def _(ConformerClassifier):
-    confromer = ConformerClassifier()
-    return (confromer,)
+    conformer = ConformerClassifier()
+    return (conformer,)
 
 
 @app.cell
-def _(confromer):
-    print(confromer)
+def _(conformer):
+    print(conformer)
+
+
+@app.cell
+def _(audio_loader, conformer, nn, sequence_models_demo, test_audio_x):
+    sequence_models_demo.run_pipeline(
+      "Conformer (Audio)", conformer, audio_loader, test_audio_x, nn.CrossEntropyLoss(), is_classification=True
+    )
 
 
 @app.cell(hide_code=True)
