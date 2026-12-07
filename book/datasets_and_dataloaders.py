@@ -142,9 +142,29 @@ def _(test_data, training_data):
 
     train_dataloader = DataLoader(training_data, batch_size=64, shuffle=True)
     test_dataloader = DataLoader(test_data, batch_size=64, shuffle=True)
+    return (train_dataloader,)
 
 
 @app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Iterate through the DataLoader
+    """)
+
+
+@app.cell
+def _(plt, train_dataloader):
+    train_features, train_labels = next(iter(train_dataloader))
+    print(f"Feature batch shape: {train_features.size()}")
+    print(f"Labels batch shape: {train_labels.size()}")
+    _img = train_features[0].squeeze()
+    _label = train_labels[0]
+    plt.imshow(_img, cmap="gray")
+    plt.title(_label)
+    plt.show()
+
+
+@app.cell
 def _():
     return
 
