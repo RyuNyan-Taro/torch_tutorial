@@ -186,6 +186,28 @@ def _(NeuralODEBlock, ODEFunc, torch):
     print("Neural ODE trajectory shape:", ode_traj.shape)
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # torch training
+    """)
+
+
+@app.cell
+def _(nn, torch):
+    m1 = nn.Conv1d(16, 34, 3, stride=2)
+    m2 = nn.Conv2d(1, 34, 3, stride=1, padding=10)
+    input_m1 = torch.randn(20, 16, 50)
+    input_m2 = input_m1.unsqueeze(1)
+
+    output_m1 = m1(input_m1)
+    output_m2 = m2(input_m2)
+    print(
+    input_m1.shape, '->', output_m1.shape, 
+    input_m2.shape, '->', output_m2.shape
+    )
+
+
 @app.cell
 def _():
     return
