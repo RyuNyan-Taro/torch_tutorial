@@ -15,6 +15,8 @@ def _():
     import torch.nn as nn
     import math
 
+    return (torch,)
+
 
 @app.cell
 def _():
@@ -33,6 +35,24 @@ def _():
         sys.path.insert(0, str(codes_dir))
 
     import codes
+
+    return (codes,)
+
+
+@app.cell
+def _(codes, torch):
+    batch_size = 2
+    seq_len = 4
+    vocab_size = 10000
+    d_model = 512
+
+    input_ids = torch.randint(0, vocab_size, (batch_size, seq_len))
+
+    encoder_input_layer = codes.TransformerInput(vocab_size=vocab_size, d_model=d_model)
+    output = encoder_input_layer(input_ids)
+
+    print('input', input_ids.shape)
+    print('output', output.shape)
 
 
 @app.cell
