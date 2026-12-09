@@ -14,8 +14,9 @@ def _():
     import torch
     import torch.nn as nn
     import math
+    import matplotlib.pyplot as plt
 
-    return (torch,)
+    return plt, torch
 
 
 @app.cell
@@ -53,6 +54,24 @@ def _(codes, torch):
 
     print('input', input_ids.shape)
     print('output', output.shape)
+
+
+@app.cell
+def _(codes):
+    positional_encoder = codes.PositionalEncoding()
+    return (positional_encoder,)
+
+
+@app.cell
+def _(positional_encoder):
+    positional_encoder.pe.shape
+
+
+@app.cell
+def _(plt, positional_encoder):
+    plt.plot(positional_encoder.pe[0][1])
+    plt.plot(positional_encoder.pe[0][4])
+    plt.plot(positional_encoder.pe[0][10])
 
 
 @app.cell
