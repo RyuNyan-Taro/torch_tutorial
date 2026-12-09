@@ -53,6 +53,24 @@ def _(nn):
 def _(NeuralNetwork, device):
     model = NeuralNetwork().to(device)
     print(model)
+    return (model,)
+
+
+@app.cell
+def _(device, model, nn, torch):
+    X = torch.rand(1, 28, 28, device=device)
+    logits = model(X)
+    pred_probab = nn.Softmax(dim=1)(logits)
+    y_pred = pred_probab.argmax(1)
+    print(pred_probab, y_pred)
+
+
+@app.cell
+def _(model):
+    print(f"Model structure: {model}\n\n")
+
+    for name, param in model.named_parameters():
+        print(f"Layer: {name} | Size: {param.size()} | Values : {param[:2]} \n")
 
 
 @app.cell
