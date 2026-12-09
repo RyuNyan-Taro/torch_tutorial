@@ -1,0 +1,44 @@
+import marimo
+
+__generated_with = "0.26.1"
+app = marimo.App()
+
+
+@app.cell
+def _():
+    import marimo as mo
+
+
+@app.cell
+def _():
+    import torch
+    import torch.nn as nn
+    import math
+
+
+@app.cell
+def _():
+    import sys
+    from pathlib import Path
+
+    try:
+        project_root = Path(__file__).resolve().parent.parent
+    except NameError:
+        project_root = Path("../codes").resolve().parent
+
+    codes_dir = project_root / "codes"
+    if str(project_root) not in sys.path:
+        sys.path.insert(0, str(project_root))
+    if str(codes_dir) not in sys.path:
+        sys.path.insert(0, str(codes_dir))
+
+    import codes
+
+
+@app.cell
+def _():
+    return
+
+
+if __name__ == "__main__":
+    app.run()
