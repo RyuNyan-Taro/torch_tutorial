@@ -80,6 +80,13 @@ def _(torch):
 
 
 @app.cell
+def _(torch):
+    _x = torch.randn(5, requires_grad=True)
+    _y = _x.pow(2)
+    print(_x.equal(_y.grad_fn._saved_self))
+
+
+@app.cell
 def _():
     return
 
