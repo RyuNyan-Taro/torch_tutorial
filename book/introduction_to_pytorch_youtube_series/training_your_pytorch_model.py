@@ -75,7 +75,6 @@ def _(np, plt, torchvision, trainloader):
     images, labels = next(dataiter)
 
     imshow(torchvision.utils.make_grid(images))
-    return (labels,)
 
 
 @app.cell
@@ -139,7 +138,7 @@ def _(criterion, net, optimizer, trainloader):
 
 
 @app.cell
-def _(labels, net, testloader, torch, tqdm):
+def _(net, testloader, torch, tqdm):
     correct = 0
     total = 0
     with torch.no_grad():
@@ -147,8 +146,8 @@ def _(labels, net, testloader, torch, tqdm):
             _images, _labels = _data
             _outputs = net(_images)
             _, _predicted = torch.max(_outputs.data, 1)
-            total += labels.size(0)
-            correct += (_predicted == labels).sum().item()
+            total += _labels.size(0)
+            correct += (_predicted == _labels).sum().item()
 
     print('Accuracy:', 100 * correct / total)
 
