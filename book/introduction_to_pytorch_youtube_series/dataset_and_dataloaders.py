@@ -35,7 +35,7 @@ def _():
 
 @app.cell
 def _(ConcatDataset, torch, torchvision, transforms):
-    _transform = transforms.Compose([transforms.ToTensor])
+    _transform = transforms.Compose([transforms.ToTensor()])
     trainset = torchvision.datasets.CIFAR10(root='./data', train=True, download=True, transform=_transform)
     x = torch.stack([sample[0] for sample in ConcatDataset([trainset])])
     mean= torch.mean(x, dim=(0,2,3))
@@ -63,7 +63,6 @@ def _():
         'plane', 'car', 'bird', 'cat', 
         'deer', 'dog', 'frog', 'horse', 'ship', 'truck'
     )
-    return (classes,)
 
 
 @app.cell
@@ -73,15 +72,17 @@ def _(np, plt):
         npimg = img.numpy()
         plt.imshow(np.transpose(npimg, (1, 2, 0)))
 
-    return (imshow,)
+    return
 
 
 @app.cell
-def _(classes, imshow, torchvision, trainloader):
+def _(np, plt, torchvision, trainloader):
     dataiter = iter(trainloader)
     images, labels = next(dataiter)
-    imshow(torchvision.utils.make_grid(images))
-    print(' '.join('%5s' % classes[labels[j]] for j in range(4)))
+    img = torchvision.utils.make_grid(images)
+    img = img / 2 + 0.5
+    npimg = img.numpy()
+    plt.imshow(np.transpose(npimg, (1, 2, 0)))
 
 
 @app.cell
