@@ -210,6 +210,61 @@ def _(torch):
 
 
 @app.cell
+def _(math, torch):
+    _a = torch.tensor([
+        0, math.pi / 4, math.pi / 2, 3 * math.pi / 4
+    ])
+    print(f"{_a=}")
+    print(f"{torch.sin(_a)=}")
+    print(f"{_a=}")
+
+    _b = torch.tensor([
+        0, math.pi / 4, math.pi / 2, 3 * math.pi / 4
+    ])
+    print(f"{_b=}")
+    print(f"{_b.sin_()}")
+    print(f"{_b=}")
+
+
+@app.cell
+def _(torch):
+    _a = torch.ones(2, 2)
+    _b = torch.rand(2, 2)
+
+    print('before')
+    print(_a, _b)
+
+    print('after adding')
+    print(_a.add_(_b))
+    print(_a)
+    print(_b)
+    print("after multiplying")
+    print(_b.mul_(_b))
+    print(_b)
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(2, 2)
+    _b = torch.rand(2, 2)
+    _c = torch.zeros(2, 2)
+    _old_id = id(_c)
+
+    print(_c)
+    print(_old_id)
+
+    _d = torch.matmul(_a, _b, out=_c)
+    print(_c)
+
+    assert _c is _d, 'error'
+    assert id(_c) == _old_id, 'error'
+
+    torch.rand(2, 2, out=_c)
+    print(_c)
+    assert id(_c) == _old_id
+
+
+@app.cell
 def _():
     return
 
