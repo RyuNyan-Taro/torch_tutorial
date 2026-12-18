@@ -14,7 +14,7 @@ def _():
     import torch
     import math
 
-    return (torch,)
+    return math, torch
 
 
 @app.cell
@@ -142,6 +142,71 @@ def _(torch):
     _d = _a * torch.rand(1, 2)
 
     print(_b, _c, _d)
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(2, 4) * 2 - 1
+    print(_a)
+
+    print("Common")
+    print(f"{torch.abs(_a)=}")
+    print(f"{torch.ceil(_a)=}")
+    print(f"{torch.floor(_a)=}")
+    print(f"{torch.clamp(_a, -0.5, 0.5)=}")
+
+
+@app.cell
+def _(math, torch):
+    _angles = torch.tensor([0, math.pi / 4, math.pi / 2, 3 * math.pi / 4])
+    _sines = torch.sin(_angles)
+    _inverses = torch.asin(_sines)
+
+    print("Sine and arcsine")
+    print(f"{_angles=}")
+    print(f"{_sines=}")
+    print(f"{_inverses=}")
+
+
+@app.cell
+def _(torch):
+    _b = torch.tensor([1, 5, 11])
+    _c = torch.tensor([2, 7, 10])
+    print(torch.bitwise_xor(_b, _c))
+
+
+@app.cell
+def _(torch):
+    _d = torch.tensor([
+        [1.0, 2.0], 
+        [3.0, 4.0]
+    ])
+    _e = torch.ones(1, 2)
+    print(f"{_d=}")
+
+    print(f"{torch.eq(_d, _e)=}")
+
+    print("Reduction ops:")
+    print(f"{torch.max(_d)=}")
+    print(f"{torch.max(_d).item()=}")
+    print(f"{torch.mean(_d)=}")
+    print(f"{torch.std(_d)=}")
+    print(f"{torch.prod(_d)=}")
+    print(f"{torch.unique(torch.tensor([1, 2, 1, 2, 1, 2]))=}")
+
+    _v1 = torch.tensor([1.0, 0.0, 0.0])
+    _v2 = torch.tensor([0.0, 1.0, 0.0])
+    _m1 = torch.rand(2, 2)
+    _m2 = torch.tensor([
+        [3.0, 0.0], 
+        [0.0, 3.0]
+    ])
+
+    print("Vectors & Matrices:")
+    print(f"{torch.linalg.cross(_v2, _v1)=}")
+    _m3 = torch.matmul(_m1, _m2)
+    print(_m3)
+    print(torch.linalg.svd(_m3))
 
 
 @app.cell
