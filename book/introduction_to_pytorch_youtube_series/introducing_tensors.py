@@ -82,6 +82,69 @@ def _(torch):
 
 
 @app.cell
+def _(torch):
+    _ones = torch.zeros(2, 2) + 1
+    _twos = torch.ones(2, 2) * 2
+    _threes = (torch.ones(2, 2) * 7 - 1) / 2
+    _fours = _twos**2
+    _sqrt2s = _twos**0.5
+
+    _values = [
+        _ones, _twos, _threes, _fours, _sqrt2s
+    ]
+
+    for _value in _values:
+        print(_value)
+
+    _powers2 = _twos ** torch.tensor([
+        [1, 2], [3, 4]
+    ])
+
+    _fives = _ones + _fours
+
+    _dozens = _threes * _fours
+
+    for _value in [_powers2, _fives, _dozens]:
+        print(_value)
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(2, 3)
+    _b = torch.rand(2, 3)
+
+    print(_a * _b)
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(2, 3)
+    _b = torch.rand(3, 2)
+
+    print(_a @ _b)
+
+
+@app.cell
+def _(torch):
+    _rand = torch.rand(2, 4)
+    _doubled = _rand * (torch.ones(1, 4) * 2)
+
+    print(_rand)
+    print(_doubled)
+
+
+@app.cell
+def _(torch):
+    _a = torch.ones(4, 3, 2)
+
+    _b = _a * torch.rand(3, 2)
+    _c = _a * torch.rand(3, 1)
+    _d = _a * torch.rand(1, 2)
+
+    print(_b, _c, _d)
+
+
+@app.cell
 def _():
     return
 
