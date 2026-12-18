@@ -14,7 +14,7 @@ def _():
     import torch
     import math
 
-    return (torch,)
+    return math, torch
 
 
 @app.cell
@@ -79,6 +79,189 @@ def _(torch):
 
     _c = _b.to(torch.int32)
     print(_c)
+
+
+@app.cell
+def _(torch):
+    _ones = torch.zeros(2, 2) + 1
+    _twos = torch.ones(2, 2) * 2
+    _threes = (torch.ones(2, 2) * 7 - 1) / 2
+    _fours = _twos**2
+    _sqrt2s = _twos**0.5
+
+    _values = [
+        _ones, _twos, _threes, _fours, _sqrt2s
+    ]
+
+    for _value in _values:
+        print(_value)
+
+    _powers2 = _twos ** torch.tensor([
+        [1, 2], [3, 4]
+    ])
+
+    _fives = _ones + _fours
+
+    _dozens = _threes * _fours
+
+    for _value in [_powers2, _fives, _dozens]:
+        print(_value)
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(2, 3)
+    _b = torch.rand(2, 3)
+
+    print(_a * _b)
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(2, 3)
+    _b = torch.rand(3, 2)
+
+    print(_a @ _b)
+
+
+@app.cell
+def _(torch):
+    _rand = torch.rand(2, 4)
+    _doubled = _rand * (torch.ones(1, 4) * 2)
+
+    print(_rand)
+    print(_doubled)
+
+
+@app.cell
+def _(torch):
+    _a = torch.ones(4, 3, 2)
+
+    _b = _a * torch.rand(3, 2)
+    _c = _a * torch.rand(3, 1)
+    _d = _a * torch.rand(1, 2)
+
+    print(_b, _c, _d)
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(2, 4) * 2 - 1
+    print(_a)
+
+    print("Common")
+    print(f"{torch.abs(_a)=}")
+    print(f"{torch.ceil(_a)=}")
+    print(f"{torch.floor(_a)=}")
+    print(f"{torch.clamp(_a, -0.5, 0.5)=}")
+
+
+@app.cell
+def _(math, torch):
+    _angles = torch.tensor([0, math.pi / 4, math.pi / 2, 3 * math.pi / 4])
+    _sines = torch.sin(_angles)
+    _inverses = torch.asin(_sines)
+
+    print("Sine and arcsine")
+    print(f"{_angles=}")
+    print(f"{_sines=}")
+    print(f"{_inverses=}")
+
+
+@app.cell
+def _(torch):
+    _b = torch.tensor([1, 5, 11])
+    _c = torch.tensor([2, 7, 10])
+    print(torch.bitwise_xor(_b, _c))
+
+
+@app.cell
+def _(torch):
+    _d = torch.tensor([
+        [1.0, 2.0], 
+        [3.0, 4.0]
+    ])
+    _e = torch.ones(1, 2)
+    print(f"{_d=}")
+
+    print(f"{torch.eq(_d, _e)=}")
+
+    print("Reduction ops:")
+    print(f"{torch.max(_d)=}")
+    print(f"{torch.max(_d).item()=}")
+    print(f"{torch.mean(_d)=}")
+    print(f"{torch.std(_d)=}")
+    print(f"{torch.prod(_d)=}")
+    print(f"{torch.unique(torch.tensor([1, 2, 1, 2, 1, 2]))=}")
+
+    _v1 = torch.tensor([1.0, 0.0, 0.0])
+    _v2 = torch.tensor([0.0, 1.0, 0.0])
+    _m1 = torch.rand(2, 2)
+    _m2 = torch.tensor([
+        [3.0, 0.0], 
+        [0.0, 3.0]
+    ])
+
+    print("Vectors & Matrices:")
+    print(f"{torch.linalg.cross(_v2, _v1)=}")
+    _m3 = torch.matmul(_m1, _m2)
+    print(_m3)
+    print(torch.linalg.svd(_m3))
+
+
+@app.cell
+def _(math, torch):
+    _a = torch.tensor([
+        0, math.pi / 4, math.pi / 2, 3 * math.pi / 4
+    ])
+    print(f"{_a=}")
+    print(f"{torch.sin(_a)=}")
+    print(f"{_a=}")
+
+    _b = torch.tensor([
+        0, math.pi / 4, math.pi / 2, 3 * math.pi / 4
+    ])
+    print(f"{_b=}")
+    print(f"{_b.sin_()}")
+    print(f"{_b=}")
+
+
+@app.cell
+def _(torch):
+    _a = torch.ones(2, 2)
+    _b = torch.rand(2, 2)
+
+    print('before')
+    print(_a, _b)
+
+    print('after adding')
+    print(_a.add_(_b))
+    print(_a)
+    print(_b)
+    print("after multiplying")
+    print(_b.mul_(_b))
+    print(_b)
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(2, 2)
+    _b = torch.rand(2, 2)
+    _c = torch.zeros(2, 2)
+    _old_id = id(_c)
+
+    print(_c)
+    print(_old_id)
+
+    _d = torch.matmul(_a, _b, out=_c)
+    print(_c)
+
+    assert _c is _d, 'error'
+    assert id(_c) == _old_id, 'error'
+
+    torch.rand(2, 2, out=_c)
+    print(_c)
+    assert id(_c) == _old_id
 
 
 @app.cell
