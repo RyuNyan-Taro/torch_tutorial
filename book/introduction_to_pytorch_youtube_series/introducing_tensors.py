@@ -60,11 +60,10 @@ def _(torch):
     print(x)
 
     for _a_like in [torch.empty_like, torch.zeros_like, torch.ones_like, torch.rand_like]:
-    
+
         _a_like_x = _a_like(x)
         print(_a_like_x.shape)
         print(_a_like_x)
-
 
     return
 
@@ -262,6 +261,154 @@ def _(torch):
     torch.rand(2, 2, out=_c)
     print(_c)
     assert id(_c) == _old_id
+
+
+@app.cell
+def _(torch):
+    _a = torch.ones(2, 2)
+    _b = _a
+
+    _a[0][1] = 561
+    print(_b)
+
+
+@app.cell
+def _(torch):
+    _a = torch.ones(2, 2)
+    _b = _a.clone()
+
+    _a[0][1] = 561
+    print(_a, _b)
+
+
+@app.cell
+def _(torch):
+    if torch.accelerator.is_available():
+        print('has an accelerator')
+
+
+@app.cell
+def _(torch):
+    if torch.accelerator.is_available():
+        _accelerator = torch.accelerator.current_accelerator()
+        _gpu_rand = torch.rand(2, 2, device=_accelerator)
+        print(_accelerator, _gpu_rand)
+
+
+@app.cell
+def _(torch):
+    torch.accelerator.device_count()
+
+
+@app.cell
+def _(torch):
+    my_device = (
+        torch.accelerator.current_accelerator()
+        if torch.accelerator.is_available()
+        else torch.device('cpu')
+    )
+    print(f'Device: {my_device}')
+    _x = torch.rand(2, 2, device=my_device)
+    print(_x)
+    return (my_device,)
+
+
+@app.cell
+def _(my_device, torch):
+    _y = torch.rand(2, 2)
+    _y = _y.to(my_device)
+    _y
+
+
+@app.cell
+def _(my_device, torch):
+    _x = torch.rand(2, 2)
+    _y = torch.rand(2, 2, device=my_device)
+    _z = _x + _y
+
+
+@app.cell
+def _(torch):
+    _a = torch.rand(3, 226, 226)
+    print(_a.shape)
+    for _i in range(-10, 7):
+        try:
+            _b = _a.unsqueeze(_i)
+        except IndexError:
+            print(f'number {_i} unsqueeze was errored.')
+            continue
+        print('number:', _i)
+        print(_b.shape)
+
+
+@app.cell
+def _(torch):
+    _c = torch.rand(1, 1, 1, 1, 1)
+    print(_c)
+
+
+@app.cell
+def _(torch):
+    _a = torch.ones(4, 3, 2)
+    _c = _a * torch.rand(3, 1)
+    print(_a)
+    print(_c)
+    print(_c.shape)
+
+
+@app.cell
+def _(torch):
+    _batch_me = torch.rand(3, 226, 226)
+    print(_batch_me.shape)
+    _batch_me.unsqueeze_(0)
+    print(_batch_me.shape)
+
+
+@app.cell
+def _(torch):
+    _output_3d = torch.rand(6, 20, 20)
+    print(_output_3d.shape)
+
+    _input_1d = _output_3d.reshape(6 * 20 * 20)
+    print(_input_1d.shape)
+
+    # RuntimeError
+    # shape '[2280]' is invalid for input of size 2400
+    # _input_1d = _output_3d.reshape(6 * 20 * 19)
+
+    print(torch.reshape(_output_3d, (6 * 20 * 20,)).shape)
+
+
+@app.cell
+def _():
+    import numpy as np
+
+    return (np,)
+
+
+@app.cell
+def _(np, torch):
+    _numpy_array = np.ones((2, 3))
+    print(_numpy_array)
+
+    _pytorch_tensor = torch.from_numpy(_numpy_array)
+    print(_pytorch_tensor)
+
+    _numpy_array[1, 1] = 23
+    print(_numpy_array, _pytorch_tensor)
+
+    _converted_tensor = _pytorch_tensor.to(torch.float32).to('mps')
+    _numpy_array[1, 1] = 10
+    print(_numpy_array, _pytorch_tensor, _converted_tensor)
+
+
+@app.cell
+def _(torch):
+    _pytorch_rand = torch.rand(2, 3)
+    print(_pytorch_rand)
+
+    _numpy_rand = _pytorch_rand.numpy()
+    print(_numpy_rand)
 
 
 @app.cell
