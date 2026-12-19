@@ -381,6 +381,38 @@ def _(torch):
 
 @app.cell
 def _():
+    import numpy as np
+
+    return (np,)
+
+
+@app.cell
+def _(np, torch):
+    _numpy_array = np.ones((2, 3))
+    print(_numpy_array)
+
+    _pytorch_tensor = torch.from_numpy(_numpy_array)
+    print(_pytorch_tensor)
+
+    _numpy_array[1, 1] = 23
+    print(_numpy_array, _pytorch_tensor)
+
+    _converted_tensor = _pytorch_tensor.to(torch.float32).to('mps')
+    _numpy_array[1, 1] = 10
+    print(_numpy_array, _pytorch_tensor, _converted_tensor)
+
+
+@app.cell
+def _(torch):
+    _pytorch_rand = torch.rand(2, 3)
+    print(_pytorch_rand)
+
+    _numpy_rand = _pytorch_rand.numpy()
+    print(_numpy_rand)
+
+
+@app.cell
+def _():
     return
 
 
