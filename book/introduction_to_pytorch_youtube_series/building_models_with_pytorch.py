@@ -114,6 +114,63 @@ def _(F, torch):
 
 
 @app.cell
+def _(F, torch):
+    class LSTMTagger(torch.nn.Module):
+
+        def __init__(self, embedding_dim, hidden_dim, vocab_size, tagset_size):
+            super().__init__()
+            self.hidden_dim = hidden_dim
+
+            self.word_embeddings = torch.nn.Embedding(vocab_size, embedding_dim)
+
+            self.lstm = torch.nn.LSTM(embedding_dim, hidden_dim)
+
+            self.hidden2tag = torch.nn.Linear(hidden_dim, tagset_size)
+
+        def forward(self, sentence):
+            embeds = self.word_embeddings(sentence)
+            lstm_out, _ = self.lstm(embeds.view(len(sentence), 1, -1))
+            tag_space = self.hidden2tag(lstm_out.view(len(sentence), 1, -1))
+            tag_scores = F.log_softmax(tag_space, dim=1)
+
+            return tag_scores
+
+    return
+
+
+@app.cell
+def _(torch):
+    _my_tensor = torch.rand(1, 6, 6)
+    print(_my_tensor)
+
+    _maxpool_tensor = torch.nn.MaxPool2d(3)
+    print(_maxpool_tensor(_my_tensor))
+
+
+@app.cell
+def _(torch):
+    _my_tensor = torch.rand(1, 4, 4)
+    print(_my_tensor)
+
+    print(_my_tensor.mean())
+
+    _norm_layer = torch.nn.BatchNorm1d(4)
+    _normed_tensor = _norm_layer(_my_tensor)
+    print(_normed_tensor)
+
+    print(_normed_tensor.mean())
+
+
+@app.cell
+def _(torch):
+    _my_tensor = torch.rand(1, 4, 4)
+
+    _dropout = torch.nn.Dropout(p=0.4)
+    print(_dropout(_my_tensor))
+    print(_dropout(_my_tensor))
+
+
+@app.cell
 def _():
     return
 
