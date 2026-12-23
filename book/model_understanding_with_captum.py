@@ -38,6 +38,8 @@ def _():
     return (
         Image,
         IntegratedGradients,
+        LayerAttribution,
+        LayerGradCam,
         LinearSegmentedColormap,
         Occlusion,
         json,
@@ -58,7 +60,7 @@ def _(models):
 
 @app.cell
 def _(Image, np, plt):
-    test_img = Image.open('book/assets/dog1.jpg')
+    test_img = Image.open('book/assets/cat.jpg')
     test_img_data = np.asarray(test_img)
     plt.imshow(test_img_data)
     plt.show()
@@ -168,6 +170,39 @@ def _(
         ['all', 'positive', 'negative', 'positive'], 
         show_colorbar=True, 
         titles=['Original', 'Positive Attr', 'Negative Attr', 'Masked'], 
+        fig_size=(18, 6)
+    )
+
+
+@app.cell
+def _(LayerGradCam, input_img, model, pred_label_idx, viz):
+    layer_gradcam = LayerGradCam(model, model.layer3[1].conv2)
+    attributions_lgc = layer_gradcam.attribute(input_img, target=pred_label_idx)
+    _ = viz.visualize_image_attr(
+        attributions_lgc[0].cpu().permute(1,2,0).detach().numpy(), 
+        sign='all', 
+        title='Layer 3 Block 1 Conv 2'
+    )
+    return (attributions_lgc,)
+
+
+@app.cell
+def _(LayerAttribution, attributions_lgc, input_img, transformed_img, viz):
+    upsamp_attr_lgc = LayerAttribution.interpolate(
+        attributions_lgc, input_img.shape[2:]
+    )
+
+    print(attributions_lgc.shape)
+    print(upsamp_attr_lgc.shape)
+    print(input_img.shape)
+
+    _ = viz.visualize_image_attr_multiple(
+        upsamp_attr_lgc[0].cpu().permute(1,2,0).detach().numpy(), 
+        transformed_img.permute(1,2,0).numpy(),
+        ["original_image", "blended_heat_map", "masked_image"], 
+        ["all","positive","positive"], 
+        show_colorbar=True, 
+        titles=['original', 'Positive Attribution', 'Masked'], 
         fig_size=(18, 6)
     )
 
