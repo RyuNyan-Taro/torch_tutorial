@@ -15,7 +15,7 @@ def _():
     import torch.nn.functional as F
 
 
-    return
+    return F, torch
 
 
 @app.cell
@@ -35,21 +35,141 @@ def _():
     import matplotlib.pyplot as plt
     from matplotlib.colors import LinearSegmentedColormap
 
-    return Image, models, np, plt
+    return (
+        Image,
+        IntegratedGradients,
+        LinearSegmentedColormap,
+        Occlusion,
+        json,
+        models,
+        np,
+        plt,
+        transforms,
+        viz,
+    )
 
 
 @app.cell
 def _(models):
     model = models.resnet18(weights="IMAGENET1K_V1")
     model = model.eval()
+    return (model,)
 
 
 @app.cell
 def _(Image, np, plt):
-    test_img = Image.open('book/assets/cat.jpg')
+    test_img = Image.open('book/assets/dog1.jpg')
     test_img_data = np.asarray(test_img)
     plt.imshow(test_img_data)
     plt.show()
+    return (test_img,)
+
+
+@app.cell
+def _(json, test_img, transforms):
+    transform = transforms.Compose([
+        transforms.Resize(224), 
+        transforms.CenterCrop(224), 
+        transforms.ToTensor()
+    ])
+
+    transform_normalize = transforms.Normalize(
+        mean=[0.485, 0.456, 0.406], 
+        std=[0.229, 0.224, 0.225]
+    )
+
+    transformed_img = transform(test_img)
+    input_img = transform_normalize(transformed_img)
+    input_img = input_img.unsqueeze(0)
+
+    labels_path = 'book/assets/imagenet_class_index.json'
+    with open(labels_path) as json_data:
+        idx_to_labels = json.load(json_data)
+    return idx_to_labels, input_img, transformed_img
+
+
+@app.cell
+def _(F, idx_to_labels, input_img, model, torch):
+    output = model(input_img)
+    output = F.softmax(output, dim=1)
+    prediction_score, pred_label_idx = torch.topk(output, 1)
+    pred_label_idx.squeeze_()
+    predicted_label = idx_to_labels[str(pred_label_idx.item())][1]
+    print(predicted_label)
+    return (pred_label_idx,)
+
+
+@app.cell
+def _(
+    IntegratedGradients,
+    LinearSegmentedColormap,
+    input_img,
+    model,
+    np,
+    pred_label_idx,
+    transformed_img,
+    viz,
+):
+    integrated_gradients = IntegratedGradients(model)
+    attributions_ig = integrated_gradients.attribute(input_img, target=pred_label_idx, n_steps=200)
+    default_cmap = LinearSegmentedColormap.from_list(
+        'custom blue', 
+        [(0, '#ffffff'), 
+         (0.25, '#0000ff'), 
+         (1, '#0000ff')], 
+        N=256
+    )
+
+    _ = viz.visualize_image_attr(
+        np.transpose(
+            attributions_ig.squeeze().cpu().detach().numpy(), (1,2,0)
+        ), 
+        np.transpose(
+            transformed_img.squeeze().cpu().detach().numpy(), (1,2,0)
+    ), 
+        method='heat_map', 
+        cmap=default_cmap, 
+        show_colorbar=True, 
+        sign='positive', 
+        title='Integrated Gradients'
+    )
+
+
+@app.cell
+def _(np):
+    def viz_transpose(img):
+        return np.transpose(img.squeeze().cpu().detach().numpy(), (1,2,0))
+
+    return (viz_transpose,)
+
+
+@app.cell
+def _(
+    Occlusion,
+    input_img,
+    model,
+    pred_label_idx,
+    transformed_img,
+    viz,
+    viz_transpose,
+):
+    occlusion = Occlusion(model)
+    attributions_occ = occlusion.attribute(
+        input_img, 
+        target=pred_label_idx, 
+        strides=(3, 8, 8), 
+        sliding_window_shapes=(3,15,15), 
+        baselines=0
+    )
+    _ = viz.visualize_image_attr_multiple(
+        viz_transpose(attributions_occ), 
+        viz_transpose(transformed_img), 
+        ['original_image', 'heat_map', 'heat_map', 'masked_image'], 
+        ['all', 'positive', 'negative', 'positive'], 
+        show_colorbar=True, 
+        titles=['Original', 'Positive Attr', 'Negative Attr', 'Masked'], 
+        fig_size=(18, 6)
+    )
 
 
 @app.cell
