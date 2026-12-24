@@ -66,8 +66,30 @@ def _(torch, x_data):
 
 
 @app.cell
-def _():
-    return
+def _(torch):
+    shape = (2, 3,)
+    rand_tensor = torch.rand(shape)
+    ones_tensor = torch.ones(shape)
+    zeros_tensor = torch.zeros(shape)
+
+    print(f'random: \n{rand_tensor}')
+    print(f'ones\n{ones_tensor}')
+    print(f'zeros:\n{zeros_tensor}')
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Tensor Attributes
+    """)
+
+
+@app.cell
+def _(torch):
+    tensor = torch.rand(3, 4)
+
+    for _attr in ['shape', 'dtype', 'device']:
+        print(f'{_attr}:\n{getattr(tensor, _attr)}')
 
 
 if __name__ == "__main__":
