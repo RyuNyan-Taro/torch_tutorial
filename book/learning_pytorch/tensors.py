@@ -86,10 +86,91 @@ def _(mo):
 
 @app.cell
 def _(torch):
-    tensor = torch.rand(3, 4)
+    _tensor = torch.rand(3, 4)
 
     for _attr in ['shape', 'dtype', 'device']:
-        print(f'{_attr}:\n{getattr(tensor, _attr)}')
+        print(f'{_attr}:\n{_tensor}')
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Tensor Operations
+    """)
+
+
+@app.cell
+def _(torch):
+    device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else 'cpu'
+    return (device,)
+
+
+@app.cell
+def _(device, torch):
+    tensor = torch.rand(3, 4)
+    tensor = tensor.to(device)
+    return (tensor,)
+
+
+@app.cell
+def _(tensor):
+    tensor.device
+
+
+@app.cell
+def _(torch):
+    _tensor = torch.ones(4, 4)
+    _tensor[:,1] = 0
+    print(_tensor)
+
+
+@app.cell
+def _(torch):
+    _tensor = torch.ones(4, 4)
+    _tensor[:,1] = 0
+    print(_tensor)
+    t1 = torch.cat([_tensor, _tensor, _tensor], dim=1)
+    print(t1)
+
+    print(f'{_tensor.mul(_tensor)=}')
+
+    print(f'{(_tensor * _tensor)=}')
+
+    print(f'{_tensor.matmul(_tensor.T)=}')
+
+    print(f'{(_tensor @ _tensor.T)=}')
+
+    _tensor.add_(5)
+    print(_tensor)
+
+
+@app.cell
+def _(torch):
+    t = torch.ones(5)
+    print(f'{t=}')
+
+    n = t.numpy()
+    print(f'{n=}')
+
+    t.add_(1)
+
+    print(f'{t=}')
+    print(f'{n=}')
+
+
+@app.cell
+def _(np, torch):
+    _n = np.ones(5)
+    _t = torch.from_numpy(_n)
+
+    np.add(_n, 1, out=_n)
+    print(f'{_t=}')
+    print(f'{_n=}')
+
+
+@app.cell
+def _():
+    return
 
 
 if __name__ == "__main__":
