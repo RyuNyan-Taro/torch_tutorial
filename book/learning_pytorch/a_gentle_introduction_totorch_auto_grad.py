@@ -21,16 +21,11 @@ def _():
 
 @app.cell
 def _(ResNet18_Weights, resnet18, torch):
-    model = resnet18(weights=ResNet18_Weights.DEFAULT)
+    _model = resnet18(weights=ResNet18_Weights.DEFAULT)
     data = torch.rand(1, 3, 64, 64)
     labels = torch.rand(1, 1000)
-    return data, labels, model
-
-
-@app.cell
-def _(data, model):
-    prediction = model(data)
-    return (prediction,)
+    prediction = _model(data)
+    return labels, prediction
 
 
 @app.cell
@@ -41,13 +36,8 @@ def _(labels, prediction):
 
 @app.cell
 def _(model, torch):
-    optim = torch.optim.SGD(model.parameters(), lr=1e-2, momentum=0.9)
-    return (optim,)
-
-
-@app.cell
-def _(optim):
-    optim.step()
+    _optim = torch.optim.SGD(model.parameters(), lr=1e-2, momentum=0.9)
+    _optim.step()
 
 
 @app.cell(hide_code=True)
@@ -89,8 +79,52 @@ def _(b):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # Optional - Vector caculus using autograd
+    # Computational Graph
     """)
+
+
+@app.cell
+def _(torch):
+    x = torch.rand(5, 5)
+    y = torch.rand(5, 5)
+    z = torch.rand((5, 5), requires_grad=True)
+
+
+    return x, y, z
+
+
+@app.cell
+def _(x, y, z):
+    _a = x + y
+    _b = x + z
+    for _val in [_a, _b]:
+        print(_val.requires_grad)
+        print(_val.grad)
+
+
+@app.cell
+def _(ResNet18_Weights, resnet18):
+    from torch import nn, optim
+
+    model = resnet18(weights=ResNet18_Weights.DEFAULT)
+    return model, nn, optim
+
+
+@app.cell
+def _(model):
+    for param in model.parameters():
+        print(param.shape)
+        param.requires_grad = False
+
+
+@app.cell
+def _(model, nn):
+    model.fc = nn.Linear(512, 10)
+
+
+@app.cell
+def _(model, optim):
+    optimizer = optim.SGD(model.parameters(), lr=1e-2, momentum=0.9)
 
 
 @app.cell
