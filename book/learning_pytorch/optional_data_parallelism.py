@@ -41,10 +41,14 @@ def _(torch):
             x = self.fc3(x)
             return x
 
+    return (nn,)
+
 
 @app.cell
 def _():
     from torch.utils.data import Dataset, DataLoader
+
+    return DataLoader, Dataset
 
 
 @app.cell
@@ -54,11 +58,85 @@ def _():
 
     batch_size = 30
     data_size = 100
+    return batch_size, data_size, input_size, output_size
 
 
 @app.cell
 def _(torch):
     device = torch.device('mps')
+    return (device,)
+
+
+@app.cell
+def _(Dataset, torch):
+    class RandomDataset(Dataset):
+
+        def __init__(self, size, length):
+            self.len = length
+            self.data = torch.randn(length, size)
+
+        def __getitem__(self, index):
+            return self.data[index]
+
+        def __len__(self):
+            return self.len
+
+    return (RandomDataset,)
+
+
+@app.cell
+def _(DataLoader, RandomDataset, batch_size, data_size, input_size):
+    rand_loader = DataLoader(
+        dataset=RandomDataset(
+            input_size, data_size
+        ), 
+        batch_size=batch_size, 
+        shuffle=True
+    )
+    return (rand_loader,)
+
+
+@app.cell
+def _(nn):
+    class Model(nn.Module):
+
+        def __init__(self, input_size, output_size):
+            super(Model, self).__init__()
+            self.fc = nn.Linear(input_size, output_size)
+
+        def forward(self, input):
+            output = self.fc(input)
+            print("\tIn Model: input size", input.size(),
+                  "output size", output.size())
+
+            return output
+
+    return (Model,)
+
+
+@app.cell
+def _(Model, device, input_size, nn, output_size, torch):
+    model = Model(input_size, output_size)
+    if torch.mps.device_count() > 1:
+        print("Let's use", torch.mps.device_count(), "GPUs!")
+        model = nn.DataParallel(model)
+
+    model.to(device)
+    return (model,)
+
+
+@app.cell
+def _(torch):
+    torch.mps.device_count()
+
+
+@app.cell
+def _(device, model, rand_loader):
+    for data in rand_loader:
+        input = data.to(device)
+        output = model(input)
+        print("Outside: input size", input.size(),
+              "output_size", output.size())
 
 
 @app.cell
