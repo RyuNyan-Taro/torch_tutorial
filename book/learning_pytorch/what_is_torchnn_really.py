@@ -80,6 +80,7 @@ def _(FILENAME, PATH, gzip, pickle, pyplot, torch):
     print(x_train, y_train)
     print(x_train.shape)
     print(y_train.min(), y_train.max())
+    return n, x_train, y_train
 
 
 @app.cell(hide_code=True)
@@ -97,10 +98,62 @@ def _():
 
 
 @app.cell
-def _(math, torch):
+def _(math, n, torch, x_train, y_train):
     weights = torch.randn(784, 10) / math.sqrt(784)
     weights.requires_grad_()
     bias = torch.zeros(10, requires_grad=True)
+    def log_softmax(x: torch.Tensor):
+        return x - x.exp().sum(-1).log().unsqueeze(-1)
+
+    def model(xb: torch.Tensor):
+        return log_softmax(xb @ weights + bias)
+    
+    def nll(input, target):
+        return -input[range(target.shape[0]), target].mean()
+
+    def accuracy(out, yb):
+        preds = torch.argmax(out, dim=1)
+        return (preds == yb).float().mean()
+    loss_func = nll
+    bs = 64
+
+    xb = x_train[0:bs]
+
+    print(xb.shape)
+
+    preds = model(xb)
+    print(preds[0], preds.shape)
+
+    yb = y_train[0:bs]
+    print(loss_func(preds, yb))
+
+    print(accuracy(preds, yb))
+
+    _lr = 0.5
+    _epochs = 2
+
+    for _epoch in range(_epochs):
+        for _i in range((n-1) // bs + 1):
+            _start_i = _i * bs
+            _end_i = _start_i + bs
+            _xb = x_train[_start_i:_end_i]
+            _yb = y_train[_start_i:_end_i]
+            _pred = model(_xb)
+            _loss = loss_func(_pred, _yb)
+
+            _loss.backward()
+
+            with torch.no_grad():
+                weights -= weights.grad * _lr
+                bias -= bias.grad * _lr
+                weights.grad.zero_()
+                bias.grad.zero_()
+    return accuracy, loss_func, model, xb, yb
+
+
+@app.cell
+def _(accuracy, loss_func, model, xb, yb):
+    print(loss_func(model(xb), yb), accuracy(model(xb), yb))
 
 
 @app.cell
