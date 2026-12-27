@@ -8,6 +8,8 @@ app = marimo.App()
 def _():
     import marimo as mo
 
+    return (mo,)
+
 
 @app.cell
 def _():
@@ -49,12 +51,42 @@ def _(string, unicodedata):
             and c in allowed_characters
         )
 
-    return (unicodeToAscii,)
+    return allowed_characters, n_letters, unicodeToAscii
 
 
 @app.cell
 def _(unicodeToAscii):
     print (f"converting 'Ślusàrski' to {unicodeToAscii('Ślusàrski')}")
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Tuning Names into Tensors
+    """)
+
+
+@app.cell
+def _(allowed_characters, n_letters, torch):
+    def letterToIndex(letter):
+        if letter not in allowed_characters:
+            return allowed_characters.find("_")
+        else:
+            return allowed_characters.find(letter)
+
+    def lineToTensor(line):
+        tensor = torch.zeros(len(line), 1, n_letters)
+        for li, letter in enumerate(line):
+            tensor[li][0][letterToIndex(letter)] = 1
+        return tensor
+
+    return (lineToTensor,)
+
+
+@app.cell
+def _(lineToTensor):
+    print (f"The letter 'a' becomes {lineToTensor('a')}") #notice that the first position in the tensor = 1
+    print (f"The name 'Ahn' becomes {lineToTensor('Ahn')}") #notice 'A' sets the 27th index to 1
 
 
 @app.cell
