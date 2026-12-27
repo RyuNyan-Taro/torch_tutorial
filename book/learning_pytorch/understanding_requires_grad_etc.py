@@ -27,7 +27,26 @@ def _(F, torch):
     z = (x @ W) + b
     y_pred = F.relu(z)
     loss = F.mse_loss(y_pred, y)
+
+    z.retain_grad()
+    loss.retain_grad()
+
+    W.grad = None
+    b.grad = None
+
+    loss.backward()
+
+    print(f"{W.grad=}")
+    print(f"{b.grad=}")
+    print(f"{z.grad=}")
+    print(f"{y_pred.grad=}")
+    print(f"{loss.grad=}")
     return W, b, loss, x, y, z
+
+
+@app.cell
+def _(x):
+    x.retain_grad()
 
 
 @app.cell
