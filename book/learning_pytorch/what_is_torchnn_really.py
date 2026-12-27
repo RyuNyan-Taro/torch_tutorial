@@ -8,6 +8,8 @@ app = marimo.App()
 def _():
     import marimo as mo
 
+    return (mo,)
+
 
 @app.cell
 def _():
@@ -15,6 +17,13 @@ def _():
     import requests
 
     return Path, requests
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # MNIST data setup
+    """)
 
 
 @app.cell
@@ -71,6 +80,27 @@ def _(FILENAME, PATH, gzip, pickle, pyplot, torch):
     print(x_train, y_train)
     print(x_train.shape)
     print(y_train.min(), y_train.max())
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Neural net from scratch
+    """)
+
+
+@app.cell
+def _():
+    import math
+
+    return (math,)
+
+
+@app.cell
+def _(math, torch):
+    weights = torch.randn(784, 10) / math.sqrt(784)
+    weights.requires_grad_()
+    bias = torch.zeros(10, requires_grad=True)
 
 
 @app.cell
