@@ -31,6 +31,34 @@ def _(device, torch):
 
 @app.cell
 def _():
+    import string
+    import unicodedata
+
+    return string, unicodedata
+
+
+@app.cell
+def _(string, unicodedata):
+    allowed_characters = string.ascii_letters + " .,;'" + "_"
+    n_letters = len(allowed_characters)
+
+    def unicodeToAscii(s):
+        return ''.join(
+            c for c in unicodedata.normalize('NFD', s)
+            if unicodedata.category(c) != 'Mn'
+            and c in allowed_characters
+        )
+
+    return (unicodeToAscii,)
+
+
+@app.cell
+def _(unicodeToAscii):
+    print (f"converting 'Ślusàrski' to {unicodeToAscii('Ślusàrski')}")
+
+
+@app.cell
+def _():
     return
 
 
