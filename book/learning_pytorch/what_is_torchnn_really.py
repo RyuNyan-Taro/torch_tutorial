@@ -103,6 +103,13 @@ def _():
 
 
 @app.cell
+def _(torch):
+    device = torch.accelerator.current_accelerator().type
+    print(device)
+    return (device,)
+
+
+@app.cell
 def _(F, TensorDataset, x_train, x_valid, y_train, y_valid):
     bs = 64
 
@@ -121,7 +128,7 @@ def _(mo):
 
 
 @app.cell
-def _(F, nn):
+def _(F, device, nn):
     class Mnist_Logistic(nn.Module):
         def __init__(self):
             super().__init__()
@@ -159,7 +166,7 @@ def _(F, nn):
 
 
     def preprocess(x, y):
-        return x.view(-1, 1, 28, 28), y
+        return x.view(-1, 1, 28, 28).to(device), y.to(device)
 
 
     class WrappedDataLoader:
@@ -238,8 +245,9 @@ def _():
 def _(DataLoader, SequentialModel, optim, valid_ds):
     lr = 0.01
     epochs=3
-    def get_model():
+    def get_model(device):
         model = SequentialModel()
+        model.to(device)
         return model, optim.SGD(model.parameters(), lr=lr, momentum=0.9)
 
     def get_data(train_ds, valid_df, bs):
@@ -255,6 +263,7 @@ def _(DataLoader, SequentialModel, optim, valid_ds):
 def _(
     WrappedDataLoader,
     bs,
+    device,
     epochs,
     fit,
     get_data,
@@ -267,7 +276,7 @@ def _(
     train_dl, valid_dl = get_data(train_ds, valid_ds, bs)
     train_dl = WrappedDataLoader(train_dl, preprocess)
     valid_dl = WrappedDataLoader(valid_dl, preprocess)
-    model, opt = get_model()
+    model, opt = get_model(device)
     fit(epochs, model, loss_func, opt, train_dl, valid_dl)
 
 
