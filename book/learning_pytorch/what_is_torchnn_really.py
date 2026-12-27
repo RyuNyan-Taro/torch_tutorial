@@ -115,9 +115,6 @@ def _(F, TensorDataset, x_train, x_valid, y_train, y_valid):
 
 @app.cell
 def _(DataLoader, nn, np, torch):
-    def log_softmax(x: torch.Tensor):
-        return x - x.exp().sum(-1).log().unsqueeze(-1)
-
     class Mnist_Logistic(nn.Module):
         def __init__(self):
             super().__init__()
@@ -125,10 +122,6 @@ def _(DataLoader, nn, np, torch):
 
         def forward(self, xb):
             return self.lin(xb)
-
-    def accuracy(out, yb):
-        preds = torch.argmax(out, dim=1)
-        return (preds == yb).float().mean()
 
     def loss_batch(model:nn.Module, loss_func, xb, yb, opt=None):
 
