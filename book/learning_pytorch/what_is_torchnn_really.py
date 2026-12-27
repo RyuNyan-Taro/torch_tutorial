@@ -80,7 +80,7 @@ def _(FILENAME, PATH, gzip, pickle, pyplot, torch):
     print(x_train, y_train)
     print(x_train.shape)
     print(y_train.min(), y_train.max())
-    return n, x_train, y_train
+    return x_train, y_train
 
 
 @app.cell(hide_code=True)
@@ -93,67 +93,64 @@ def _(mo):
 @app.cell
 def _():
     import math
+    import torch.nn.functional as F
+    from torch import nn
+    from torch import optim
+    from torch.utils.data import TensorDataset
+    from torch.utils.data import DataLoader
 
-    return (math,)
+    return DataLoader, F, TensorDataset, nn, optim
 
 
 @app.cell
-def _(math, n, torch, x_train, y_train):
-    weights = torch.randn(784, 10) / math.sqrt(784)
-    weights.requires_grad_()
-    bias = torch.zeros(10, requires_grad=True)
+def _(DataLoader, TensorDataset, x_train, y_train):
+    bs = 64
+
+    train_ds = TensorDataset(x_train, y_train)
+    train_dl = DataLoader(train_ds, batch_size=bs)
+    return (train_dl,)
+
+
+@app.cell
+def _(nn, torch):
     def log_softmax(x: torch.Tensor):
         return x - x.exp().sum(-1).log().unsqueeze(-1)
 
-    def model(xb: torch.Tensor):
-        return log_softmax(xb @ weights + bias)
-    
-    def nll(input, target):
-        return -input[range(target.shape[0]), target].mean()
+    class Mnist_Logistic(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.lin = nn.Linear(784, 10)
+
+        def forward(self, xb):
+            return self.lin(xb)
 
     def accuracy(out, yb):
         preds = torch.argmax(out, dim=1)
         return (preds == yb).float().mean()
-    loss_func = nll
-    bs = 64
 
-    xb = x_train[0:bs]
-
-    print(xb.shape)
-
-    preds = model(xb)
-    print(preds[0], preds.shape)
-
-    yb = y_train[0:bs]
-    print(loss_func(preds, yb))
-
-    print(accuracy(preds, yb))
-
-    _lr = 0.5
-    _epochs = 2
-
-    for _epoch in range(_epochs):
-        for _i in range((n-1) // bs + 1):
-            _start_i = _i * bs
-            _end_i = _start_i + bs
-            _xb = x_train[_start_i:_end_i]
-            _yb = y_train[_start_i:_end_i]
-            _pred = model(_xb)
-            _loss = loss_func(_pred, _yb)
-
-            _loss.backward()
-
-            with torch.no_grad():
-                weights -= weights.grad * _lr
-                bias -= bias.grad * _lr
-                weights.grad.zero_()
-                bias.grad.zero_()
-    return accuracy, loss_func, model, xb, yb
+    return (Mnist_Logistic,)
 
 
 @app.cell
-def _(accuracy, loss_func, model, xb, yb):
-    print(loss_func(model(xb), yb), accuracy(model(xb), yb))
+def _(F, Mnist_Logistic, optim, train_dl):
+    lr = 0.01
+    epochs=5
+    loss_func = F.cross_entropy
+    def get_model():
+        model = Mnist_Logistic()
+        return model, optim.SGD(model.parameters(), lr=lr)
+
+    model, opt = get_model()
+
+    for epoch in range(epochs):
+        for xb, yb in train_dl:
+            pred = model(xb)
+            loss = loss_func(pred, yb)
+
+            loss.backward()
+            opt.step()
+            opt.zero_grad()
+    loss_func(model(xb), yb)
 
 
 @app.cell
