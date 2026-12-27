@@ -58,7 +58,7 @@ def _():
     import numpy as np
     import torch
 
-    return gzip, pickle, pyplot, torch
+    return gzip, np, pickle, pyplot, torch
 
 
 @app.cell
@@ -80,7 +80,7 @@ def _(FILENAME, PATH, gzip, pickle, pyplot, torch):
     print(x_train, y_train)
     print(x_train.shape)
     print(y_train.min(), y_train.max())
-    return x_train, y_train
+    return x_train, x_valid, y_train, y_valid
 
 
 @app.cell(hide_code=True)
@@ -103,16 +103,18 @@ def _():
 
 
 @app.cell
-def _(DataLoader, TensorDataset, x_train, y_train):
+def _(F, TensorDataset, x_train, x_valid, y_train, y_valid):
     bs = 64
 
     train_ds = TensorDataset(x_train, y_train)
-    train_dl = DataLoader(train_ds, batch_size=bs)
-    return (train_dl,)
+
+    valid_ds = TensorDataset(x_valid, y_valid)
+    loss_func = F.cross_entropy
+    return bs, loss_func, train_ds, valid_ds
 
 
 @app.cell
-def _(nn, torch):
+def _(DataLoader, nn, np, torch):
     def log_softmax(x: torch.Tensor):
         return x - x.exp().sum(-1).log().unsqueeze(-1)
 
@@ -128,29 +130,59 @@ def _(nn, torch):
         preds = torch.argmax(out, dim=1)
         return (preds == yb).float().mean()
 
-    return (Mnist_Logistic,)
+    def loss_batch(model:nn.Module, loss_func, xb, yb, opt=None):
+
+        loss = loss_func(model(xb), yb)
+
+        if opt:
+            loss.backward()
+            opt.step()
+            opt.zero_grad()
+
+        return loss.item(), len(xb)
+
+    def fit(epochs: int, model: nn.Module, loss_func, opt, train_dl: DataLoader, valid_dl: DataLoader):
+    
+        for epoch in range(epochs):
+
+            model.train()
+            for xb, yb in train_dl:
+                loss_batch(model, loss_func, xb, yb, opt)
+
+            model.eval()
+            with torch.no_grad():
+                losses, nums = zip(
+                    *[loss_batch(model, loss_func, xb, yb) for xb, yb in valid_dl]
+                )
+                val_loss = np.sum(np.multiply(losses, nums)) / np.sum(nums)
+
+                print(epoch, val_loss)
+
+    return Mnist_Logistic, fit
 
 
 @app.cell
-def _(F, Mnist_Logistic, optim, train_dl):
+def _(DataLoader, Mnist_Logistic, optim, valid_ds):
     lr = 0.01
     epochs=5
-    loss_func = F.cross_entropy
     def get_model():
         model = Mnist_Logistic()
         return model, optim.SGD(model.parameters(), lr=lr)
 
+    def get_data(train_ds, valid_df, bs):
+        return (
+            DataLoader(train_ds, batch_size=bs, shuffle=True), 
+            DataLoader(valid_ds, batch_size=bs * 2)
+        )
+
+    return epochs, get_data, get_model
+
+
+@app.cell
+def _(bs, epochs, fit, get_data, get_model, loss_func, train_ds, valid_ds):
+    train_dl, valid_dl = get_data(train_ds, valid_ds, bs)
     model, opt = get_model()
-
-    for epoch in range(epochs):
-        for xb, yb in train_dl:
-            pred = model(xb)
-            loss = loss_func(pred, yb)
-
-            loss.backward()
-            opt.step()
-            opt.zero_grad()
-    loss_func(model(xb), yb)
+    fit(epochs, model, loss_func, opt, train_dl, valid_dl)
 
 
 @app.cell
