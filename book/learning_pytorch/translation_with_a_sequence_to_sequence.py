@@ -8,6 +8,8 @@ app = marimo.App()
 def _():
     import marimo as mo
 
+    return (mo,)
+
 
 @app.cell
 def _():
@@ -26,7 +28,7 @@ def _():
     import numpy as np
     from torch.utils.data import TensorDataset, DataLoader, RandomSampler
 
-    return re, torch, unicodedata
+    return open, random, re, torch, unicodedata
 
 
 @app.cell
@@ -60,6 +62,8 @@ def _():
             else:
                 self.word2count[word] += 1
 
+    return (Lang,)
+
 
 @app.cell
 def _(re, unicodedata):
@@ -75,6 +79,88 @@ def _(re, unicodedata):
         s = re.sub(r"[^a-zA-Z!?]+", r" ", s)
 
         return s.strip()
+
+    return (normalizeString,)
+
+
+@app.cell
+def _(Lang, normalizeString, open):
+    def readLangs(lang1, lang2, reverse=False):
+        print('Reading lines...')
+
+        line = open('book/learning_pytorch/data/%s-%s.txt' % (lang1, lang2), encoding='utf-8').read().strip().split('\n')
+
+        pairs = [
+            [normalizeString(s) for s in l.split('\t')] 
+            for l in line
+        ]
+
+        if reverse:
+            pairs = [
+                list(reversed(p)) for p in pairs
+            ]
+            input_lang = Lang(lang2)
+            output_lang = Lang(lang1)
+        else:
+            input_lang = Lang(lang1)
+            output_lang = Lang(lang2)
+
+        return input_lang, output_lang, pairs
+
+    return (readLangs,)
+
+
+@app.cell
+def _():
+    MAX_LENGTH = 10
+
+    eng_prefixes = (
+        "i am ", "i m ",
+        "he is", "he s ",
+        "she is", "she s ",
+        "you are", "you re ",
+        "we are", "we re ",
+        "they are", "they re "
+    )
+
+    def filterPair(p):
+        return len(p[0].split(' ')) < MAX_LENGTH and \
+            len(p[1].split(' ')) < MAX_LENGTH and \
+            p[1].startswith(eng_prefixes)
+
+
+    def filterPairs(pairs):
+        return [pair for pair in pairs if filterPair(pair)]
+
+    return (filterPairs,)
+
+
+@app.cell
+def _(filterPairs, random, readLangs):
+    def prepareData(lang1, lang2, reverse=False):
+        input_lang, output_lang, pairs = readLangs(lang1, lang2, reverse)
+        print('read %s sentence pairs' % len(pairs))
+        pairs = filterPairs(pairs)
+        print('Trimmed to %s sentence pairs' % len(pairs))
+        print('Counting words...')
+        for pair in pairs:
+            input_lang.addSentence(pair[0])
+            output_lang.addSentence(pair[1])
+        print('Counted words:')
+        print(input_lang.name, input_lang.n_words)
+        print(output_lang.name, output_lang.n_words)
+
+        return input_lang, output_lang, pairs
+
+    input_lang, output_lang, pairs = prepareData('eng', 'fra', True)
+    print(random.choice(pairs))
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # The Seq2Seq model
+    """)
 
 
 @app.cell
