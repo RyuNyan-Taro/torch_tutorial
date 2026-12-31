@@ -28,7 +28,19 @@ def _():
     import numpy as np
     from torch.utils.data import TensorDataset, DataLoader, RandomSampler
 
-    return F, nn, open, random, re, torch, unicodedata
+    return (
+        DataLoader,
+        F,
+        RandomSampler,
+        TensorDataset,
+        nn,
+        np,
+        open,
+        random,
+        re,
+        torch,
+        unicodedata,
+    )
 
 
 @app.cell
@@ -63,7 +75,7 @@ def _():
             else:
                 self.word2count[word] += 1
 
-    return Lang, SOS_token
+    return EOS_token, Lang, SOS_token
 
 
 @app.cell
@@ -155,6 +167,7 @@ def _(filterPairs, random, readLangs):
 
     input_lang, output_lang, pairs = prepareData('eng', 'fra', True)
     print(random.choice(pairs))
+    return input_lang, output_lang, prepareData
 
 
 @app.cell(hide_code=True)
@@ -301,8 +314,22 @@ def _(
             return output, hidden, attn_weights
 
 
-app._unparsable_cell(
-    r"""
+@app.cell
+def _(
+    DataLoader,
+    EOS_token,
+    MAX_LENGTH,
+    RandomSampler,
+    TensorDataset,
+    device,
+    inp_id,
+    input_lang,
+    np,
+    output_lang,
+    prepareData,
+    torch,
+    wor,
+):
     def indexesFromSentence(lang, sentence):
         return [lang.word2index[wor] for word in sentence.split(' ')]
 
@@ -316,10 +343,44 @@ app._unparsable_cell(
         target_tensor = tensorFromSentence(output_lang, pair[1])
         return (input_tensor, target_tensor)
 
-    def 
-    """,
-    name="_",
-)
+    def get_dataloader(batch_size):
+        input_lang, output_lang, pairs = prepareData('eng', 'fra', True)
+
+        n = len(pairs)
+        input_ids = np.zeros((n, MAX_LENGTH), dtype=np.int32)
+        target_ids= np.zeros((n, MAX_LENGTH), dtype=np.int32)
+
+        for idx, (inp, tgt) in enumerate(pairs):
+            inp_ids = indexesFromSentence(input_lang, inp)
+            tgt_ids = indexesFromSentence(output_lang, tgt)
+            inp_ids.append(EOS_token)
+            tgt_ids.append(EOS_token)
+            input_ids[idx, :len(inp_ids)] = inp_id
+            target_ids[idx, :len(tgt_ids)] = tgt_ids
+
+        train_data = TensorDataset(
+            torch.LongTensor(input_ids).to(device), 
+            torch.LongTensor(target_ids).to(device)
+        )
+
+        train_sampler = RandomSampler(train_data)
+        train_dataloader = DataLoader(
+            train_data, sampler=train_sampler, batch_size=batch_size
+        )
+
+        return input_lang, output_lang, train_dataloader
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Training the Model
+    """)
+
+
+@app.cell
+def _():
+    return
 
 
 if __name__ == "__main__":
