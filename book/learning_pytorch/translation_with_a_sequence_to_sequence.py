@@ -36,6 +36,7 @@ def _():
         nn,
         np,
         open,
+        optim,
         random,
         re,
         torch,
@@ -421,6 +422,58 @@ def _():
         es = s / (percent)
         rs = es - s
         return '%s (- %s)' % (asMinutes(s), asMinutes(s))
+
+    return time, timeSince
+
+
+@app.cell
+def _():
+    import matplotlib.pyplot as plt
+    plt.switch_backend('agg')
+    import matplotlib.ticker as ticker
+
+    def showPlot(points):
+        plt.figure()
+        fig, ax = plt.subplots()
+        loc = ticker.MultipleLocator(base=0.2)
+        ax.yaxis.set_major_locator(loc)
+        plt.plot(points)
+        plt.show()
+
+    return (showPlot,)
+
+
+@app.cell
+def _(dataloader, nn, optim, showPlot, time, timeSince):
+    def train(train_dataloader, encoder, decoder, n_epochs, learning_rate=0.001, print_every=100, plot_every=100):
+        start = time.time()
+        plot_losses = []
+        print_loss_total = 0
+        plot_loss_total = 0
+
+        encoder_optimizer = optim.Adam(encoder.parameters(), lr=learning_rate)
+        decoder_optimizer = optim.Adam(decoder.parameters(), lr=learning_rate)
+        criterion = nn.NLLLoss()
+
+        for epoch in range(1, n_epochs + 1):
+            loss = train_epoch(dataloader, encoder, decoder, encoder_optimizer, decoder_optimizer, criterion)
+
+            print_loss_total += loss
+            plot_loss_total += loss
+
+            if epoch % print_every == 0:
+                print_loss_avg = print_loss_total / print_every
+                print_loss_total = 0
+                print('%s (%d %d%%) %.4f' % (timeSince(start, epoch / n_epochs), epoch, epoch / n_epochs * 100, print_loss_avg))
+
+            if epoch % plot_every == 0:
+                plot_loss_avg = plot_loss_total / plot_every
+                plot_losses.append(plot_loss_avg)
+                plot_loss_total = 0
+
+        showPlot(plot_losses)
+
+    return
 
 
 @app.cell
