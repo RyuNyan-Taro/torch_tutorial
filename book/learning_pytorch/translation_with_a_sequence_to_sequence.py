@@ -327,7 +327,7 @@ def _(
     def tensorFromSentence(lang, sentence):
         indexes = indexesFromSentence(lang, sentence)
         indexes.append(EOS_token)
-        return torch.tensor(indexes, dtype=torch.lang, device=device).view(1, -1)
+        return torch.tensor(indexes, dtype=torch.long, device=device).view(1, -1)
 
     def tensorsFromPair(pair):
         input_tensor = tensorFromSentence(input_lang, pair[0])
@@ -432,7 +432,7 @@ def _():
         plt.plot(points)
         plt.show()
 
-    return (showPlot,)
+    return plt, showPlot, ticker
 
 
 @app.cell
@@ -519,7 +519,7 @@ def _(AttnDecoderRNN, EncoderRNN, device, get_dataloader, train):
     decoder = AttnDecoderRNN(hidden_size, test_output_lang.n_words).to(device)
 
     train(train_dataloader, encoder, decoder, 80, print_every=5, plot_every=5)
-    return decoder, encoder
+    return decoder, encoder, test_input_lang, test_output_lang
 
 
 @app.cell
@@ -527,6 +527,52 @@ def _(decoder, encoder, evaluateRandomly):
     encoder.eval()
     decoder.eval()
     evaluateRandomly(encoder, decoder)
+
+
+@app.cell
+def _(
+    decoder,
+    encoder,
+    evaluate,
+    plt,
+    test_input_lang,
+    test_output_lang,
+    ticker,
+):
+    def showAttention(input_sentence, output_words, attentions):
+        fig = plt.figure()
+        ax = fig.add_subplot(111)
+        cax = ax.matshow(attentions.cpu().numpy(), cmap='done')
+        fig.colorbar(cax)
+
+        ax.set_xticklabels([''] + input_sentence.split(' ') +
+                           ['<EOS>'], rotation=90)
+        ax.set_yticklabels([''] + output_words)
+
+        ax.xaxis.set_major_locator(ticker.MultipleLocator(1))
+        ax.yaxis.set_major_locator(ticker.MultipleLocator(1))
+
+        plt.show()
+
+    def evaluateAndShowAttention(input_sentence):
+        output_words, attentions = evaluate(encoder, decoder, input_sentence, test_input_lang, test_output_lang)
+        print('input =', input_sentence)
+        print('output =', ' '.join(output_words))
+        showAttention(input_sentence, output_words, attentions[0, :len(output_words), :])
+
+
+    evaluateAndShowAttention('il n est pas aussi grand que son pere')
+
+    evaluateAndShowAttention('je suis trop fatigue pour conduire')
+
+    evaluateAndShowAttention('je suis desole si c est une question idiote')
+
+    evaluateAndShowAttention('je suis reellement fiere de vous')
+
+
+@app.cell
+def _():
+    return
 
 
 if __name__ == "__main__":
