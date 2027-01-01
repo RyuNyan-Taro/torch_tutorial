@@ -166,9 +166,9 @@ def _(filterPairs, random, readLangs):
 
         return input_lang, output_lang, pairs
 
-    input_lang, output_lang, pairs = prepareData('eng', 'fra', True)
-    print(random.choice(pairs))
-    return input_lang, output_lang, prepareData
+    _input_lang, _output_lang, _pairs = prepareData('eng', 'fra', True)
+    print(random.choice(_pairs))
+    return (prepareData,)
 
 
 @app.cell(hide_code=True)
@@ -187,7 +187,7 @@ def _(nn):
 
             self.embedding = nn.Embedding(input_size, hidden_size)
             self.gru = nn.GRU(hidden_size, hidden_size, batch_first=True)
-            self.droupout = nn.Dropout(dropout_p)
+            self.dropout = nn.Dropout(dropout_p)
 
         def forward(self, input):
             embedded = self.dropout(self.embedding(input))
@@ -195,7 +195,7 @@ def _(nn):
 
             return output, hidden
 
-    return
+    return (EncoderRNN,)
 
 
 @app.cell
@@ -240,17 +240,7 @@ def _(F, MAX_LENGTH, SOS_token, device, nn, torch):
 
 
 @app.cell
-def _(
-    F,
-    MAX_LENGTH,
-    SOS_token,
-    device,
-    dropout_p,
-    nn,
-    output_size,
-    scores,
-    torch,
-):
+def _(F, MAX_LENGTH, SOS_token, device, nn, torch):
     class BahdanauAttention(nn.Module):
         def __init__(self, hidden_size):
             super(BahdanauAttention, self).__init__()
@@ -259,7 +249,7 @@ def _(
             self.Va = nn.Linear(hidden_size, 1)
 
         def forward(self, query, keys):
-            scored = self.Va(torch.tanh(self.Wa(query) + self.Ua(keys)))
+            scores = self.Va(torch.tanh(self.Wa(query) + self.Ua(keys)))
             scores = scores.squeeze(2).unsqueeze(1)
 
             weights = F.softmax(scores, dim=-1)
@@ -268,8 +258,8 @@ def _(
             return context, weights
 
     class AttnDecoderRNN(nn.Module):
-        def __init__(self, hidden_size):
-            super(BahdanauAttention, self).__init__()
+        def __init__(self, hidden_size, output_size, dropout_p=0.1):
+            super(AttnDecoderRNN, self).__init__()
             self.embedding = nn.Embedding(output_size, hidden_size)
             self.attention = BahdanauAttention(hidden_size)
             self.gru = nn.GRU(2 * hidden_size, hidden_size, batch_first=True)
@@ -314,6 +304,8 @@ def _(
 
             return output, hidden, attn_weights
 
+    return (AttnDecoderRNN,)
+
 
 @app.cell
 def _(
@@ -323,16 +315,14 @@ def _(
     RandomSampler,
     TensorDataset,
     device,
-    inp_id,
     input_lang,
     np,
     output_lang,
     prepareData,
     torch,
-    wor,
 ):
     def indexesFromSentence(lang, sentence):
-        return [lang.word2index[wor] for word in sentence.split(' ')]
+        return [lang.word2index[word] for word in sentence.split(' ')]
 
     def tensorFromSentence(lang, sentence):
         indexes = indexesFromSentence(lang, sentence)
@@ -356,7 +346,7 @@ def _(
             tgt_ids = indexesFromSentence(output_lang, tgt)
             inp_ids.append(EOS_token)
             tgt_ids.append(EOS_token)
-            input_ids[idx, :len(inp_ids)] = inp_id
+            input_ids[idx, :len(inp_ids)] = inp_ids
             target_ids[idx, :len(tgt_ids)] = tgt_ids
 
         train_data = TensorDataset(
@@ -370,6 +360,8 @@ def _(
         )
 
         return input_lang, output_lang, train_dataloader
+
+    return get_dataloader, tensorFromSentence
 
 
 @app.cell(hide_code=True)
@@ -444,7 +436,7 @@ def _():
 
 
 @app.cell
-def _(dataloader, nn, optim, showPlot, time, timeSince):
+def _(nn, optim, showPlot, time, timeSince):
     def train(train_dataloader, encoder, decoder, n_epochs, learning_rate=0.001, print_every=100, plot_every=100):
         start = time.time()
         plot_losses = []
@@ -456,7 +448,7 @@ def _(dataloader, nn, optim, showPlot, time, timeSince):
         criterion = nn.NLLLoss()
 
         for epoch in range(1, n_epochs + 1):
-            loss = train_epoch(dataloader, encoder, decoder, encoder_optimizer, decoder_optimizer, criterion)
+            loss = train_epoch(train_dataloader, encoder, decoder, encoder_optimizer, decoder_optimizer, criterion)
 
             print_loss_total += loss
             plot_loss_total += loss
@@ -473,12 +465,68 @@ def _(dataloader, nn, optim, showPlot, time, timeSince):
 
         showPlot(plot_losses)
 
-    return
+    return (train,)
 
 
 @app.cell
-def _():
-    return
+def _(EOS_token, tensorFromSentence, torch):
+    def evaluate(encoder, decoder, sentence, input_lang, output_lang):
+        with torch.no_grad():
+            input_tensor = tensorFromSentence(input_lang, sentence)
+
+            encoder_outputs, encoder_hidden = encoder(input_tensor)
+            decoder_outputs, decoder_hidden, decoder_attn = decoder(encoder_outputs, encoder_hidden)
+
+            _, topi = decoder_outputs.topk(1)
+            decoded_ids = topi.squeeze()
+
+            decoded_words = []
+
+            for idx in decoded_ids:
+                if idx.item() == EOS_token:
+                    decoded_words.append('<EOS>')
+                    break
+                decoded_words.append(output_lang.index2word[idx.item()])
+
+        return decoded_words, decoder_attn
+
+    return (evaluate,)
+
+
+@app.cell
+def _(evaluate, input_lang, output_lang, pairs, random):
+    def evaluateRandomly(encoder, decoder, n=10):
+        for i in range(n):
+            pair = random.choice(pairs)
+            print('>', pair[0])
+            print('=', pair[1])
+            output_words, _ = evaluate(encoder, decoder, pair[0], input_lang, output_lang)
+            output_sentence = ' '.join(output_words)
+            print('<', output_sentence)
+            print('')
+
+    return (evaluateRandomly,)
+
+
+@app.cell
+def _(AttnDecoderRNN, EncoderRNN, device, get_dataloader, train):
+    hidden_size = 128
+    batch_size = 32
+
+    test_input_lang, test_output_lang, train_dataloader = get_dataloader(batch_size)
+
+    encoder = EncoderRNN(test_input_lang.n_words, hidden_size).to(device)
+    decoder = AttnDecoderRNN(hidden_size, test_output_lang.n_words).to(device)
+
+    train(train_dataloader, encoder, decoder, 80, print_every=5, plot_every=5)
+    return decoder, encoder
+
+
+@app.cell
+def _(decoder, encoder, evaluateRandomly):
+    encoder.eval()
+    decoder.eval()
+    evaluateRandomly(encoder, decoder)
 
 
 if __name__ == "__main__":
