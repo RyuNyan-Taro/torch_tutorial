@@ -65,7 +65,6 @@ def _(np, plt, torch, torchvision, transforms):
             plt.imshow(npimg, cmap="Greys")
         else:
             plt.imshow(np.transpose(npimg, (1, 2, 0)))
-        plt.show()
 
     return classes, matplotlib_imshow, trainloader, trainset
 
@@ -105,6 +104,7 @@ def _(Net):
 def _(net, nn, optim):
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.SGD(net.parameters(), lr=0.001, momentum=0.9)
+    return criterion, optimizer
 
 
 @app.cell
@@ -162,6 +162,67 @@ def _(classes, torch, trainset, writer):
         label_img=_images.unsqueeze(1)
     )
     writer.close()
+
+
+@app.cell
+def _(F, classes, matplotlib_imshow, np, plt, torch):
+    def images_to_probs(net, images):
+        output = net(images)
+
+        _, preds_tensor = torch.max(output, 1)
+        preds = np.squeeze(preds_tensor.numpy())
+
+        return preds, [F.softmax(el, dim=0)[i].item() for i, el in zip(preds, output)]
+
+
+    def plot_classes_preds(net, images, labels):
+        preds, probs = images_to_probs(net, images)
+
+        fig = plt.figure(figsize=(12, 48))
+        for idx in np.arange(4):
+            ax = fig.add_subplot(1, 4, idx+1, xticks=[], yticks=[])
+            matplotlib_imshow(images[idx], one_channel=True)
+            ax.set_title("{0}, {1:.1f}%\n(label: {2})".format(
+                classes[preds[idx]],
+                probs[idx] * 100.0,
+                classes[labels[idx]]),
+                        color=("green" if preds[idx]==labels[idx].item() else "red"))
+        return fig
+
+    return (plot_classes_preds,)
+
+
+@app.cell
+def _(criterion, net, optimizer, plot_classes_preds, trainloader, writer):
+    running_loss = 0.0
+
+    for epoch in range(1):
+
+        for i, data in enumerate(trainloader, 0):
+            _inputs, _labels = data
+            optimizer.zero_grad()
+
+            outputs = net(_inputs)
+            loss = criterion(outputs, _labels)
+            loss.backward()
+            optimizer.step()
+
+            running_loss += loss.item()
+
+            if i % 1000 == 999:
+                writer.add_scalar(
+                    'training loss', 
+                    running_loss / 1000, 
+                    epoch * len(trainloader) + 1
+                )
+
+                writer.add_figure(
+                    'predictions vs. actuals', 
+                    plot_classes_preds(net, _inputs, _labels), 
+                    global_step=epoch * len(trainloader) + i
+                )
+                running_loss = 0.0
+    print('Finished Training')
 
 
 @app.cell
