@@ -66,7 +66,7 @@ def _(np, plt, torch, torchvision, transforms):
         else:
             plt.imshow(np.transpose(npimg, (1, 2, 0)))
 
-    return classes, matplotlib_imshow, trainloader, trainset
+    return classes, matplotlib_imshow, testloader, trainloader, trainset
 
 
 @app.cell
@@ -223,6 +223,50 @@ def _(criterion, net, optimizer, plot_classes_preds, trainloader, writer):
                 )
                 running_loss = 0.0
     print('Finished Training')
+
+
+@app.cell
+def _():
+    return
+
+
+@app.cell
+def _(F, classes, net, testloader, torch, writer):
+    # 1. gets the probability predictions in a test_size x num_classes Tensor
+    # 2. gets the preds in a test_size Tensor
+    # takes ~10 seconds to run
+    class_probs = []
+    class_label = []
+    with torch.no_grad():
+        for testdata in testloader:
+            _images, _labels = testdata
+            output = net(_images)
+            class_probs_batch = [F.softmax(el, dim=0) for el in output]
+
+            class_probs.append(class_probs_batch)
+            class_label.append(_labels)
+
+    test_probs = torch.cat([torch.stack(batch) for batch in class_probs])
+    test_label = torch.cat(class_label)
+
+    # helper function
+    def add_pr_curve_tensorboard(class_index, test_probs, test_label, global_step=0):
+        '''
+        Takes in a "class_index" from 0 to 9 and plots the corresponding
+        precision-recall curve
+        '''
+        tensorboard_truth = test_label == class_index
+        tensorboard_probs = test_probs[:, class_index]
+
+        writer.add_pr_curve(classes[class_index],
+                            tensorboard_truth,
+                            tensorboard_probs,
+                            global_step=global_step)
+        writer.close()
+
+    # plot all the pr curves
+    for _i in range(len(classes)):
+        add_pr_curve_tensorboard(_i, test_probs, test_label)
 
 
 @app.cell
