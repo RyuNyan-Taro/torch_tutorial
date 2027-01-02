@@ -2196,6 +2196,19 @@ wheels = [
 ]
 
 [[package]]
+name = "tensordict"
+version = "0.17.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cloudpickle" },
+    { name = "numpy" },
+    { name = "torch" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8e/99/814f40762a9fc50eb28df50ad7e4309e56ee639f992a3aa3e6571acae04b/tensordict-0.17.1-py3-none-any.whl", hash = "sha256:f73ba06ec38c5dcb7223636c06c71cd88defff321c49be329c62d978bbbd7417", size = 1031048, upload-time = "2027-01-01T15:40:42.356Z" },
+]
+
+[[package]]
 name = "threadpoolctl"
 version = "3.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2275,6 +2288,7 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "tensorboard" },
+    { name = "tensordict" },
     { name = "torch" },
     { name = "torchaudio" },
     { name = "torchvision" },
@@ -2292,6 +2306,7 @@ requires-dist = [
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "scipy", specifier = ">=1.18.1" },
     { name = "tensorboard", specifier = ">=2.22.0" },
+    { name = "tensordict", specifier = ">=0.17.1" },
     { name = "torch", specifier = ">=2.15.0" },
     { name = "torchaudio", specifier = ">=2.11.1" },
     { name = "torchvision", specifier = ">=0.29.2" },
