@@ -542,7 +542,7 @@ def _(
     def showAttention(input_sentence, output_words, attentions):
         fig = plt.figure()
         ax = fig.add_subplot(111)
-        cax = ax.matshow(attentions.cpu().numpy(), cmap='done')
+        cax = ax.matshow(attentions.cpu().numpy(), cmap='bone')
         fig.colorbar(cax)
 
         ax.set_xticklabels([''] + input_sentence.split(' ') +
@@ -568,6 +568,12 @@ def _(
     evaluateAndShowAttention('je suis desole si c est une question idiote')
 
     evaluateAndShowAttention('je suis reellement fiere de vous')
+    return (evaluateAndShowAttention,)
+
+
+@app.cell
+def _(evaluateAndShowAttention):
+    evaluateAndShowAttention('il n est pas aussi grand que son pere')
 
 
 @app.cell
